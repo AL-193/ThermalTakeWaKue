@@ -45,7 +45,7 @@ Download the latest build for your platform from the
 ### Windows
 
 Reading CPU temperatures and mainboard fan headers needs the **[PawnIO](https://pawnio.eu/)**
-driver (used by [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor);
+kernel driver (freeware, signed; used by [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor);
 it replaces the old WinRing0 driver that Windows Defender now blocks) and elevated rights.
 The recommended setup is a **Windows service**: it runs as SYSTEM and starts at boot, so you only
 need administrator rights once, for the installation. GPU values, CPU usage and RAM also work
@@ -60,6 +60,10 @@ without PawnIO.
    .\ttlcd.exe list               # optional: shows all sensors and what the LCD will display
    .\ttlcd.exe install-service    # creates config, registers and starts the service
    ```
+
+> ⚠️ **Keep PawnIO installed.** Without it the LCD loses the CPU temperature and the fan speed
+> (CPU usage keeps working), and the service log says `PawnIO driver not found`. Other tools such as
+> OpenRGB use PawnIO too, so it can look like a leftover when you clean up unused programs.
 
 The service keeps its config in `C:\ProgramData\ttlcd\config.json` (run `Restart-Service ttlcd`
 after editing) and logs to `C:\ProgramData\ttlcd\ttlcd.log`. Remove it with
@@ -163,6 +167,18 @@ allows a shorter `SensorIntervalMs` (e.g. `500`). The service log lists the sens
 
 Fields: `CpuTemperature`, `CpuUsage`, `CpuPower`, `CpuClock`, `CpuVoltage`, `GpuTemperature`,
 `GpuUsage`, `GpuPower`, `GpuClock`, `FanSpeed`, `PumpSpeed`, `RamUsage`.
+
+## Troubleshooting
+
+Look at the log first: `C:\ProgramData\ttlcd\ttlcd.log` (Windows service) or `journalctl -u ttlcd` (Linux).
+
+| Symptom | Likely cause and fix |
+|---|---|
+| CPU temperature and fan show 0; the log says `PawnIO driver not found` | PawnIO was uninstalled. Reinstall it (`winget install --id namazso.PawnIO` in an administrator terminal), then `Restart-Service ttlcd` so the sensors are detected again. |
+| The log says `Not running as administrator` | CPU temperature and mainboard fans need elevated rights. Run ttlcd as a service (it runs as SYSTEM) or from an administrator terminal. |
+| The log says `configured sensor not found` | A sensor chosen in the config no longer exists, e.g. because a driver is missing or hardware changed. Pick another one in the settings or edit `config.json`. |
+| The display flickers or jumps between values | A second program is writing to the LCD: another `ttlcd`, or the original Thermaltake software. Only one program may talk to the LCD. |
+| The display stays dark; the log says `Waiting for LCD` | The USB device is not found. Check the cable and that no other program has it open. |
 
 ## Building
 

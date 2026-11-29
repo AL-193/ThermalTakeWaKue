@@ -37,7 +37,7 @@ Releases — oder [selbst bauen](README.md#building).
 ### Windows
 
 Für CPU-Temperaturen und Mainboard-Lüfteranschlüsse sind der Treiber **[PawnIO](https://pawnio.eu/)**
-(wird von [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) verwendet
+(Freeware, signiert; wird von [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) verwendet
 und ersetzt den alten WinRing0-Treiber, den Windows Defender inzwischen blockiert) und erhöhte Rechte nötig.
 Empfohlen ist deshalb ein **Windows-Dienst**: Er läuft als SYSTEM und startet mit Windows — Administratorrechte
 braucht man nur einmal bei der Einrichtung. GPU-Werte, CPU-Auslastung und RAM gehen auch ohne PawnIO.
@@ -51,6 +51,10 @@ braucht man nur einmal bei der Einrichtung. GPU-Werte, CPU-Auslastung und RAM ge
    .\ttlcd.exe list               # optional: zeigt alle Sensoren und was das LCD anzeigen wird
    .\ttlcd.exe install-service    # legt die Konfiguration an, registriert und startet den Dienst
    ```
+
+> ⚠️ **PawnIO nicht deinstallieren.** Ohne PawnIO verliert das LCD CPU-Temperatur und Lüfterdrehzahl
+> (die CPU-Last bleibt), und im Dienst-Log steht `PawnIO driver not found`. Auch andere Programme wie
+> OpenRGB nutzen PawnIO, deshalb sieht es beim Aufräumen schnell nach einem Überbleibsel aus.
 
 Konfiguration: `C:\ProgramData\ttlcd\config.json` (nach Änderungen `Restart-Service ttlcd`),
 Log: `C:\ProgramData\ttlcd\ttlcd.log`. Entfernen mit `.\ttlcd.exe uninstall-service`.
@@ -111,6 +115,18 @@ Details und Beispiel: [README.md#configuration](README.md#configuration).
 Gelesen wird nur die Hardware, zu der ein gewählter Sensor gehört. Das LCD der LA-Serie zeigt nur
 CPU-Temperatur, CPU-Auslastung und Lüfterdrehzahl — wer die `Gpu*`-Felder auf `"none"` setzt, spart
 das Auslesen der Grafikkarte und kann `SensorIntervalMs` verkürzen (z. B. `500`).
+
+## Fehlersuche
+
+Zuerst ins Log schauen: `C:\ProgramData\ttlcd\ttlcd.log` (Windows-Dienst) bzw. `journalctl -u ttlcd` (Linux).
+
+| Symptom | Wahrscheinliche Ursache und Lösung |
+|---|---|
+| CPU-Temperatur und Lüfter zeigen 0; im Log steht `PawnIO driver not found` | PawnIO wurde deinstalliert. Neu installieren (`winget install --id namazso.PawnIO` in einem Administrator-Terminal), danach `Restart-Service ttlcd`, damit die Sensoren neu erkannt werden. |
+| Im Log steht `Not running as administrator` | CPU-Temperatur und Mainboard-Lüfter brauchen erhöhte Rechte. ttlcd als Dienst laufen lassen (läuft als SYSTEM) oder im Administrator-Terminal starten. |
+| Im Log steht `configured sensor not found` | Ein in der Konfiguration gewählter Sensor existiert nicht mehr, z. B. weil ein Treiber fehlt oder sich die Hardware geändert hat. In den Einstellungen einen anderen wählen oder `config.json` anpassen. |
+| Das Display flackert oder springt zwischen Werten | Ein zweites Programm schreibt ans LCD: ein weiteres `ttlcd` oder die Original-Software von Thermaltake. Nur ein Programm darf mit dem LCD sprechen. |
+| Das Display bleibt dunkel; im Log steht `Waiting for LCD` | Das USB-Gerät wird nicht gefunden. Kabel prüfen und ob ein anderes Programm es geöffnet hat. |
 
 ## Mitmachen
 

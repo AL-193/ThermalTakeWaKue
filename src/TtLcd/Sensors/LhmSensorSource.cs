@@ -18,6 +18,11 @@ public sealed class LhmSensorSource : ISensorSource
 
     public LhmSensorSource()
     {
+        // Without PawnIO the CPU temperature and the Super I/O chip (mainboard fans)
+        // silently drop out; say why, so a missing sensor is not a mystery.
+        if (SensorDiagnostics.CheckPawnIo(LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled) is { } warning)
+            Log.Warn(warning);
+
         _computer = new Computer
         {
             IsCpuEnabled = true,
